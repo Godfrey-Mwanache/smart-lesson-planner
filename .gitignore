@@ -1,7 +1,37 @@
+# Python environment and generated files
 venv/
 .venv/
 __pycache__/
+*.py[cod]
+
+# Frontend dependencies and builds
 node_modules/
 lesson-planner-ui/node_modules/
+lesson-planner-ui/dist/
+
+# Environment variables and secrets
 .env
+.env.*
+!.env.example
+
+# macOS and logs
 .DS_Store
+*.log
+
+# Local backups and database exports
+*.backup*
+*.dump
+*.sqlite
+*.db
+
+# Temporary diagnostic scripts
+inspect_*.py
+backup_database.py
+test_email.py
+
+# Unused source-document collection
+tie_syllabus_sources/
+
+# Redundant logo copies
+lesson-planner-ui/tcpt_emblem.png
+lesson-planner-ui/public/tcpt_emblem.jpg
