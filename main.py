@@ -1163,7 +1163,7 @@ def register_user(
         hashed_password=hash_password(
             user_data.password
         ),
-        email_verified=True,
+        email_verified=False,
         role=assigned_role,
         plan_tier="free",
         lesson_plan_credits=0,
@@ -1190,14 +1190,26 @@ def register_user(
             ),
         )
 
+    try:
+        create_activation_email(new_user, session)
+    except Exception:
+        raise HTTPException(
+            status_code=500,
+            detail=(
+                "Your account was created, but the activation email "
+                "could not be sent. Please use Resend activation email "
+                "on the sign-in screen."
+            ),
+        )
+
     return {
         "success": True,
         "message": (
-            "Your account has been created successfully. "
-            "You can now sign in with your email and password."
+            "Your account has been created. Please check your email "
+            "and activate your account before signing in."
         ),
         "email": new_user.email,
-        "email_verified": True,
+        "email_verified": False,
     }
 
 
@@ -1343,22 +1355,32 @@ def login_user(
         )
 
     if not user.email_verified:
-        user.email_verified = True
-        session.add(user)
-        session.commit()
-        session.refresh(user)
+        raise HTTPException(
+            status_code=403,
+            detail=(
+                "Your account is not activated. Please open the "
+                "activation link sent to your email, or request "
+                "a new activation email."
+            ),
+        )
 
-    access_token = create_access_token(
-        user,
-        remember_me=credentials.remember_me,
-    )
+    try:
+        create_otp_challenge(user, "signin", session)
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to send your sign-in code. Please try again.",
+        )
 
     return {
         "success": True,
-        "access_token": access_token,
-        "token_type": "bearer",
-        "user": UserResponse.model_validate(user),
-        "message": "Sign-in successful.",
+        "requires_otp": True,
+        "email": user.email,
+        "message": (
+            "A six-digit sign-in code has been sent to your email."
+        ),
     }
 
 

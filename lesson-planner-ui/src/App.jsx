@@ -833,7 +833,7 @@ function App() {
      });
 
       setAuthMessage(
-        'Account created successfully. You can now sign in with your email and password.',
+        'Account created! Check your email and click the activation link before signing in.',
       );
     } catch (error) {
       setAuthError(error.message);
@@ -862,7 +862,13 @@ function App() {
         remember_me: rememberMe,
       });
 
-      saveSession(result);
+      if (result.requires_otp) {
+        setOtpCode('');
+        setAuthStep('otp');
+        setAuthMessage(result.message || 'A sign-in code has been sent to your email.');
+      } else {
+        throw new Error('The sign-in verification step could not be started. Please try again.');
+      }
     } catch (error) {
       setAuthError(error.message);
     } finally {
@@ -2870,6 +2876,15 @@ const renderLessonPrint = (lesson) => {
                 >
                   {authBusy ? 'Signing in...' : 'Sign in securely'}
                 </PrimaryButton>
+
+                <button
+                  type="button"
+                  className="text-link"
+                  disabled={authBusy}
+                  onClick={handleResendActivation}
+                >
+                  Resend activation email
+                </button>
 
                 <div className="auth-switch">
                   Don't have an account?
