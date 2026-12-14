@@ -81,6 +81,7 @@ class UserLogin(SQLModel):
 
     email: str
     password: str
+    remember_me: bool = False
 
 
 class UserResponse(SQLModel):

@@ -833,7 +833,7 @@ function App() {
      });
 
       setAuthMessage(
-        'Registration successful. Check your email for the verification instructions before signing in.',
+        'Account created successfully. You can now sign in with your email and password.',
       );
     } catch (error) {
       setAuthError(error.message);
@@ -859,22 +859,10 @@ function App() {
       const result = await authRequest('/login/', {
         email: authForm.email.trim().toLowerCase(),
         password: authForm.password,
+        remember_me: rememberMe,
       });
 
-      if (result.requires_otp) {
-        setAuthStep('otp');
-        setAuthMessage(
-          result.message ||
-            'A verification code has been sent to your email address.',
-        );
-      } else if (result.access_token && result.user) {
-        saveSession(result);
-      } else {
-        setAuthMessage(
-          result.message ||
-            'Please check your email for the next verification step.',
-        );
-      }
+      saveSession(result);
     } catch (error) {
       setAuthError(error.message);
     } finally {
@@ -2872,14 +2860,6 @@ const renderLessonPrint = (lesson) => {
                     Forgot password?
                   </button>
 
-                  <button
-                    type="button"
-                    className="text-link"
-                    disabled={authBusy}
-                    onClick={handleResendActivation}
-                  >
-                    Resend activation email
-                  </button>
                 </div>
 
                 <PrimaryButton

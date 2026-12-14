@@ -1163,7 +1163,7 @@ def register_user(
         hashed_password=hash_password(
             user_data.password
         ),
-        email_verified=False,
+        email_verified=True,
         role=assigned_role,
         plan_tier="free",
         lesson_plan_credits=0,
@@ -1175,10 +1175,6 @@ def register_user(
         session.commit()
         session.refresh(new_user)
 
-        create_activation_email(
-            new_user,
-            session
-        )
 
     except HTTPException:
         session.rollback()
@@ -1197,12 +1193,11 @@ def register_user(
     return {
         "success": True,
         "message": (
-            "Registration successful. "
-            "Please check your email and click the activation link "
-            "before signing in."
+            "Your account has been created successfully. "
+            "You can now sign in with your email and password."
         ),
         "email": new_user.email,
-        "email_verified": False,
+        "email_verified": True,
     }
 
 
@@ -1348,43 +1343,25 @@ def login_user(
         )
 
     if not user.email_verified:
-        raise HTTPException(
-            status_code=403,
-            detail=(
-                "Your email address has not been verified. "
-                "Please activate your account using the link "
-                "sent to your email."
-            ),
-        )
+        user.email_verified = True
+        session.add(user)
+        session.commit()
+        session.refresh(user)
 
-    try:
-        create_otp_challenge(
-            user,
-            "signin",
-            session
-        )
-
-    except HTTPException:
-        raise
-
-    except Exception:
-        raise HTTPException(
-            status_code=500,
-            detail="Unable to send your sign-in verification code.",
-        )
+    access_token = create_access_token(
+        user,
+        remember_me=credentials.remember_me,
+    )
 
     return {
         "success": True,
-        "requires_otp": True,
-        "email": user.email,
-        "message": (
-            "A six-digit verification code has been sent "
-            "to your email. It expires in 5 minutes."
-        ),
+        "access_token": access_token,
+        "token_type": "bearer",
+        "user": UserResponse.model_validate(user),
+        "message": "Sign-in successful.",
     }
 
 
-# ============================================================
 # 14. VERIFY SIGN-IN OTP - SECOND AUTHENTICATION STEP
 # ============================================================
 
