@@ -7,6 +7,7 @@ import hmac
 import base64
 import hashlib
 import secrets
+import httpx
 import smtplib
 
 from fastapi.staticfiles import StaticFiles
@@ -78,6 +79,11 @@ SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
 SMTP_USERNAME = os.getenv("SMTP_USERNAME", "")
 SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
 SENDER_EMAIL = os.getenv("SENDER_EMAIL", SMTP_USERNAME)
+RESEND_API_KEY = os.getenv("RESEND_API_KEY", "").strip()
+RESEND_FROM_EMAIL = os.getenv("RESEND_FROM_EMAIL", "").strip()
+BACKEND_PUBLIC_URL = os.getenv(
+    "BACKEND_PUBLIC_URL", "http://127.0.0.1:8000"
+).strip().rstrip("/")
 
 if not AUTH_SECRET_KEY:
     raise RuntimeError(
@@ -118,10 +124,11 @@ app.mount(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
+        "https" + "://" + "smartteaching.onrender.com",
+        "http" + "://" + "localhost:5173",
+        "http" + "://" + "127.0.0.1:5173",
+        "http" + "://" + "localhost:3000",
+        "http" + "://" + "127.0.0.1:3000",
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -214,10 +221,42 @@ def send_email(
     subject: str,
     body: str
 ):
+    # Production email delivery through Resend HTTPS API.
+    if RESEND_API_KEY:
+        if not RESEND_FROM_EMAIL:
+            raise RuntimeError(
+                "RESEND_FROM_EMAIL is missing from the environment."
+            )
+
+        try:
+            response = httpx.post(
+                "https://api.resend.com/emails",
+                headers={
+                    "Authorization": f"Bearer {RESEND_API_KEY}",
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "from": RESEND_FROM_EMAIL,
+                    "to": [recipient],
+                    "subject": subject,
+                    "text": body,
+                },
+                timeout=20,
+            )
+            response.raise_for_status()
+            return
+
+        except httpx.HTTPError as exc:
+            raise RuntimeError(
+                "Unable to send email through Resend. "
+                "Check the Resend API key and sender configuration."
+            ) from exc
+
+    # SMTP fallback for local development.
     if not SMTP_USERNAME or not SMTP_PASSWORD or not SENDER_EMAIL:
         raise RuntimeError(
             "Email configuration is incomplete. "
-            "Check your SMTP settings in .env."
+            "Configure Resend or local SMTP settings."
         )
 
     message = EmailMessage()
@@ -229,29 +268,18 @@ def send_email(
     try:
         if SMTP_PORT == 465:
             with smtplib.SMTP_SSL(
-                SMTP_HOST,
-                SMTP_PORT,
-                timeout=20
+                SMTP_HOST, SMTP_PORT, timeout=20
             ) as server:
-                server.login(
-                    SMTP_USERNAME,
-                    SMTP_PASSWORD
-                )
+                server.login(SMTP_USERNAME, SMTP_PASSWORD)
                 server.send_message(message)
-
         else:
             with smtplib.SMTP(
-                SMTP_HOST,
-                SMTP_PORT,
-                timeout=20
+                SMTP_HOST, SMTP_PORT, timeout=20
             ) as server:
                 server.ehlo()
                 server.starttls()
                 server.ehlo()
-                server.login(
-                    SMTP_USERNAME,
-                    SMTP_PASSWORD
-                )
+                server.login(SMTP_USERNAME, SMTP_PASSWORD)
                 server.send_message(message)
 
     except Exception as exc:
@@ -280,7 +308,7 @@ def create_activation_email(
     session.commit()
 
     activation_link = (
-        "http://127.0.0.1:8000/auth/activate"
+        f"{BACKEND_PUBLIC_URL}/auth/activate"
         f"?token={raw_token}"
     )
 
