@@ -1,5 +1,6 @@
 
 import os
+import logging
 import re
 import json
 import time
@@ -16,6 +17,13 @@ from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from typing import Optional
 
+from cryptography.fernet import Fernet, InvalidToken
+from google_auth_oauthlib.flow import Flow
+from google.oauth2.credentials import Credentials
+from google.oauth2 import id_token
+from google.auth.transport.requests import Request as GoogleAuthRequest
+from googleapiclient.discovery import build
+
 from dotenv import load_dotenv
 from fastapi import (
     FastAPI,
@@ -23,15 +31,17 @@ from fastapi import (
     HTTPException,
     Header,
     Query,
+    Request,
 )
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field
 from sqlalchemy import func, update
 from sqlmodel import Session, select
 from contextlib import asynccontextmanager
 
-from database import create_db_and_tables, get_session
+from database import create_db_and_tables, get_session, engine
 
 from models import (
     LessonPlan,
@@ -48,6 +58,7 @@ from models import (
     PaymentCreate,
     PaymentReview,
     Subscription,
+    GmailOAuthCredential,
     utc_now,
 )
 
@@ -82,8 +93,32 @@ SENDER_EMAIL = os.getenv("SENDER_EMAIL", SMTP_USERNAME)
 RESEND_API_KEY = os.getenv("RESEND_API_KEY", "").strip()
 RESEND_FROM_EMAIL = os.getenv("RESEND_FROM_EMAIL", "").strip()
 BACKEND_PUBLIC_URL = os.getenv(
-    "BACKEND_PUBLIC_URL", "http://127.0.0.1:8000"
+    "BACKEND_PUBLIC_URL", "http" + "://" + "127.0.0.1:8000"
 ).strip().rstrip("/")
+
+GOOGLE_OAUTH_CLIENT_ID = os.getenv(
+    "GOOGLE_OAUTH_CLIENT_ID", ""
+).strip()
+
+GOOGLE_OAUTH_CLIENT_SECRET = os.getenv(
+    "GOOGLE_OAUTH_CLIENT_SECRET", ""
+).strip()
+
+GOOGLE_OAUTH_REDIRECT_URI = os.getenv(
+    "GOOGLE_OAUTH_REDIRECT_URI",
+    f"{BACKEND_PUBLIC_URL}/auth/google/callback"
+).strip()
+
+FRONTEND_PUBLIC_URL = os.getenv(
+    "FRONTEND_PUBLIC_URL",
+    "http" + "://" + "localhost:5173"
+).strip().rstrip("/")
+
+GMAIL_SEND_SCOPE = [
+    "https" + "://" + "www.googleapis.com/auth/gmail.send",
+    "openid",
+    "email",
+]
 
 if not AUTH_SECRET_KEY:
     raise RuntimeError(
@@ -94,6 +129,65 @@ if not ADMIN_EMAIL:
     raise RuntimeError(
         "ADMIN_EMAIL is missing from the .env file."
     )
+
+
+
+# ============================================================
+# GMAIL OAUTH SECURITY HELPERS
+# ============================================================
+
+def get_gmail_fernet():
+    key_material = hashlib.sha256(
+        AUTH_SECRET_KEY.encode("utf-8")
+    ).digest()
+
+    encryption_key = base64.urlsafe_b64encode(key_material)
+    return Fernet(encryption_key)
+
+
+def encrypt_gmail_refresh_token(refresh_token: str) -> str:
+    return get_gmail_fernet().encrypt(
+        refresh_token.encode("utf-8")
+    ).decode("utf-8")
+
+
+def decrypt_gmail_refresh_token(encrypted_token: str) -> str:
+    try:
+        return get_gmail_fernet().decrypt(
+            encrypted_token.encode("utf-8")
+        ).decode("utf-8")
+    except (InvalidToken, ValueError):
+        raise RuntimeError(
+            "Stored Gmail credentials cannot be decrypted. "
+            "Reconnect the administrator Gmail account."
+        )
+
+
+def create_gmail_oauth_state() -> str:
+    return encode_token({
+        "purpose": "gmail_oauth",
+        "nonce": secrets.token_urlsafe(32),
+        "iat": int(time.time()),
+        "exp": int(time.time()) + 600,
+    })
+
+
+def validate_gmail_oauth_state(state: str) -> dict:
+    payload = decode_token(state)
+
+    if payload.get("purpose") != "gmail_oauth":
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid Google authorization state."
+        )
+
+    if not payload.get("nonce"):
+        raise HTTPException(
+            status_code=400,
+            detail="Missing Google authorization nonce."
+        )
+
+    return payload
 
 
 # ============================================================
@@ -221,7 +315,61 @@ def send_email(
     subject: str,
     body: str
 ):
-    # Production email delivery through Resend HTTPS API.
+    # Gmail API is the preferred production delivery method.
+    # The refresh token remains encrypted in the database.
+    with Session(engine) as session:
+        gmail_credential = session.get(GmailOAuthCredential, 1)
+
+        if gmail_credential:
+            try:
+                refresh_token = decrypt_gmail_refresh_token(
+                    gmail_credential.encrypted_refresh_token
+                )
+
+                credentials = Credentials(
+                    token=None,
+                    refresh_token=refresh_token,
+                    token_uri="https" + "://" + "oauth2.googleapis.com/token",
+                    client_id=GOOGLE_OAUTH_CLIENT_ID,
+                    client_secret=GOOGLE_OAUTH_CLIENT_SECRET,
+                    scopes=GMAIL_SEND_SCOPE,
+                )
+
+                service = build(
+                    "gmail",
+                    "v1",
+                    credentials=credentials,
+                    cache_discovery=False,
+                )
+
+                message = EmailMessage()
+                message["Subject"] = subject
+                message["From"] = gmail_credential.sender_email
+                message["To"] = recipient
+                message.set_content(body)
+
+                raw_message = base64.urlsafe_b64encode(
+                    message.as_bytes()
+                ).decode("utf-8")
+
+                service.users().messages().send(
+                    userId="me",
+                    body={"raw": raw_message},
+                ).execute()
+
+                return
+
+            except Exception as exc:
+                logging.error(
+                    "Gmail API delivery failed (%s)",
+                    type(exc).__name__,
+                )
+                raise RuntimeError(
+                    "Unable to send email through the connected Gmail account. "
+                    "Check the Gmail connection in the administrator dashboard."
+                ) from exc
+
+    # Resend HTTPS fallback when Gmail has not been connected.
     if RESEND_API_KEY:
         if not RESEND_FROM_EMAIL:
             raise RuntimeError(
@@ -230,7 +378,7 @@ def send_email(
 
         try:
             response = httpx.post(
-                "https://api.resend.com/emails",
+                "https" + "://" + "api.resend.com/emails",
                 headers={
                     "Authorization": f"Bearer {RESEND_API_KEY}",
                     "Content-Type": "application/json",
@@ -256,7 +404,7 @@ def send_email(
     if not SMTP_USERNAME or not SMTP_PASSWORD or not SENDER_EMAIL:
         raise RuntimeError(
             "Email configuration is incomplete. "
-            "Configure Resend or local SMTP settings."
+            "Connect Gmail or configure local SMTP settings."
         )
 
     message = EmailMessage()
@@ -288,7 +436,6 @@ def send_email(
         ) from exc
 
 
-# ============================================================
 # 5. EMAIL ACTIVATION
 # ============================================================
 
@@ -638,6 +785,157 @@ def require_admin(
         )
 
     return current_user
+
+
+
+# ============================================================
+# GMAIL OAUTH CONNECTION
+# ============================================================
+
+def create_google_oauth_flow(state=None):
+    if not GOOGLE_OAUTH_CLIENT_ID or not GOOGLE_OAUTH_CLIENT_SECRET:
+        raise HTTPException(
+            status_code=503,
+            detail="Google OAuth credentials are not configured."
+        )
+
+    client_config = {
+        "web": {
+            "client_id": GOOGLE_OAUTH_CLIENT_ID,
+            "client_secret": GOOGLE_OAUTH_CLIENT_SECRET,
+            "auth_uri": "https" + "://" + "accounts.google.com/o/oauth2/auth",
+            "token_uri": "https" + "://" + "oauth2.googleapis.com/token",
+            "redirect_uris": [GOOGLE_OAUTH_REDIRECT_URI],
+        }
+    }
+
+    flow = Flow.from_client_config(
+        client_config,
+        scopes=GMAIL_SEND_SCOPE,
+        state=state,
+    )
+    flow.redirect_uri = GOOGLE_OAUTH_REDIRECT_URI
+    return flow
+
+
+@app.get("/admin/gmail/connect")
+def start_gmail_connection(
+    admin: User = Depends(require_admin),
+):
+    flow = create_google_oauth_flow(
+        state=create_gmail_oauth_state()
+    )
+
+    authorization_url, _ = flow.authorization_url(
+        access_type="offline",
+        prompt="consent",
+        include_granted_scopes="true",
+    )
+
+    return {"authorization_url": authorization_url}
+
+
+@app.get("/auth/google/callback")
+def google_gmail_callback(
+    request: Request,
+    session: Session = Depends(get_session),
+):
+    google_error = request.query_params.get("error")
+    if google_error:
+        return RedirectResponse(
+            url=f"{FRONTEND_PUBLIC_URL}/?gmail_error=authorization_denied",
+            status_code=302,
+        )
+
+    code = request.query_params.get("code")
+    state = request.query_params.get("state")
+
+    if not code or not state:
+        return RedirectResponse(
+            url=f"{FRONTEND_PUBLIC_URL}/?gmail_error=invalid_callback",
+            status_code=302,
+        )
+
+    try:
+        validate_gmail_oauth_state(state)
+
+        flow = create_google_oauth_flow(state=state)
+        flow.fetch_token(code=code)
+
+        credentials = flow.credentials
+
+        if not credentials.refresh_token:
+            raise RuntimeError("Google did not return a refresh token.")
+
+        if not credentials.id_token:
+            raise RuntimeError("Google did not return account identity.")
+
+        identity = id_token.verify_oauth2_token(
+            credentials.id_token,
+            GoogleAuthRequest(),
+            GOOGLE_OAUTH_CLIENT_ID,
+        )
+
+        sender_email = normalize_email(identity.get("email", ""))
+
+        if not sender_email or not identity.get("email_verified"):
+            raise RuntimeError("Google account email is not verified.")
+
+        encrypted_token = encrypt_gmail_refresh_token(
+            credentials.refresh_token
+        )
+
+        saved_credential = session.get(GmailOAuthCredential, 1)
+
+        if saved_credential:
+            saved_credential.sender_email = sender_email
+            saved_credential.encrypted_refresh_token = encrypted_token
+            saved_credential.updated_at = utc_now()
+        else:
+            saved_credential = GmailOAuthCredential(
+                id=1,
+                sender_email=sender_email,
+                encrypted_refresh_token=encrypted_token,
+            )
+            session.add(saved_credential)
+
+        session.commit()
+
+        return RedirectResponse(
+            url=f"{FRONTEND_PUBLIC_URL}/?gmail_connected=1",
+            status_code=302,
+        )
+
+    except Exception as exc:
+        session.rollback()
+        logging.error(
+            "Gmail OAuth callback failed (%s)",
+            type(exc).__name__,
+        )
+        return RedirectResponse(
+            url=f"{FRONTEND_PUBLIC_URL}/?gmail_error=connection_failed",
+            status_code=302,
+        )
+
+
+@app.get("/admin/gmail/status")
+def get_gmail_connection_status(
+    admin: User = Depends(require_admin),
+    session: Session = Depends(get_session),
+):
+    credential = session.get(GmailOAuthCredential, 1)
+
+    if not credential:
+        return {
+            "connected": False,
+            "sender_email": None,
+        }
+
+    return {
+        "connected": True,
+        "sender_email": credential.sender_email,
+    }
+
 
 # ============================================================
 # 8. AUTHENTICATION REQUEST SCHEMAS

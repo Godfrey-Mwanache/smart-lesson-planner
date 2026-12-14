@@ -4532,3 +4532,150 @@ tr:hover td {
   }
 }
 
+
+/* ============================================================
+   ADMINISTRATOR GMAIL CONNECTION
+============================================================ */
+
+.gmail-connection-card {
+  margin: 24px 0;
+  padding: 24px;
+  background: #ffffff;
+  border: 1px solid #dce5ee;
+  border-radius: 16px;
+  box-shadow: 0 5px 18px rgba(18, 59, 102, 0.055);
+}
+
+.gmail-connection-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.gmail-connection-eyebrow {
+  display: inline-block;
+  margin-bottom: 8px;
+  color: #087f75;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.3px;
+}
+
+.gmail-connection-heading h3 {
+  margin: 0 0 7px;
+  color: #123b66;
+  font-size: 19px;
+  font-weight: 750;
+}
+
+.gmail-connection-heading p {
+  max-width: 650px;
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.gmail-status-pill {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  padding: 7px 12px;
+  border-radius: 30px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.gmail-status-pill.connected {
+  color: #087f55;
+  background: #e7f7ef;
+}
+
+.gmail-status-pill.disconnected {
+  color: #8a5a13;
+  background: #fff4dc;
+}
+
+.gmail-connection-details {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 22px;
+  padding: 15px 17px;
+  background: #f5f8fb;
+  border: 1px solid #e7edf3;
+  border-radius: 11px;
+}
+
+.gmail-connection-details span {
+  color: #718096;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+.gmail-connection-details strong {
+  color: #123b66;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.gmail-connection-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.gmail-connection-message {
+  margin-top: 15px;
+  padding: 12px 14px;
+  border-radius: 9px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.gmail-connection-message.success {
+  color: #087f55;
+  background: #e7f7ef;
+  border: 1px solid #b8e7cf;
+}
+
+.gmail-connection-message.error {
+  color: #a12b2b;
+  background: #fff0f0;
+  border: 1px solid #f2cccc;
+}
+
+.gmail-connection-footnote {
+  margin: 17px 0 0;
+  color: #8793a2;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+@media (max-width: 640px) {
+  .gmail-connection-card {
+    padding: 17px;
+    margin: 18px 0;
+  }
+
+  .gmail-connection-heading {
+    flex-direction: column;
+    gap: 13px;
+  }
+
+  .gmail-connection-heading h3 {
+    font-size: 17px;
+  }
+
+  .gmail-connection-actions {
+    flex-direction: column;
+  }
+
+  .gmail-connection-actions button {
+    width: 100%;
+  }
+}

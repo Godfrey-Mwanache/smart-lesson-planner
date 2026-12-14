@@ -61,7 +61,7 @@ import {
 ========================================================= */
 
 const API_BASE_URL = (
-  import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
+  import.meta.env.VITE_API_URL || 'http' + '://' + '127.0.0.1:8000'
 ).replace(/\/$/, '');
 
 const ADMIN_EMAIL = 'godfrey1.mw@gmail.com';
@@ -649,6 +649,9 @@ function App() {
     note: '',
   });
   const [adminBusyId, setAdminBusyId] = useState(null);
+  const [gmailStatus, setGmailStatus] = useState(null);
+  const [gmailBusy, setGmailBusy] = useState(false);
+  const [gmailNotice, setGmailNotice] = useState(null);
 
   /* =======================================================
      NOTIFICATIONS
@@ -1122,13 +1125,72 @@ function App() {
     }
   }, [accessToken, api, isAdmin, paymentFilter, showNotice]);
 
+  const loadGmailStatus = useCallback(async () => {
+    if (!accessToken || !isAdmin) return;
+
+    try {
+      const result = await api('/admin/gmail/status');
+      setGmailStatus({
+        connected: Boolean(result?.connected),
+        sender_email: result?.sender_email || null,
+      });
+    } catch (error) {
+      setGmailNotice({
+        type: 'error',
+        message: `Could not check Gmail connection: ${error.message}`,
+      });
+    }
+  }, [accessToken, api, isAdmin]);
+
+  const connectGmail = async () => {
+    setGmailBusy(true);
+    setGmailNotice(null);
+
+    try {
+      const result = await api('/admin/gmail/connect');
+
+      if (!result?.authorization_url) {
+        throw new Error('Google authorization URL was not returned.');
+      }
+
+      window.location.assign(result.authorization_url);
+    } catch (error) {
+      setGmailNotice({ type: 'error', message: error.message });
+      setGmailBusy(false);
+    }
+  };
+
   const refreshAll = useCallback(async () => {
     await loadCore();
 
     if (isAdmin) {
-      await loadAdmin();
+      await Promise.all([loadAdmin(), loadGmailStatus()]);
     }
-  }, [isAdmin, loadAdmin, loadCore]);
+  }, [isAdmin, loadAdmin, loadCore, loadGmailStatus]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+
+    if (params.get('gmail_connected') === '1') {
+      setGmailNotice({
+        type: 'success',
+        message: 'Gmail account connected successfully.',
+      });
+      window.history.replaceState({}, document.title, window.location.pathname);
+    } else if (params.has('gmail_error')) {
+      const messages = {
+        authorization_denied: 'Google authorization was cancelled or denied.',
+        invalid_callback: 'The Google authorization response was incomplete.',
+        connection_failed: 'Gmail connection failed. Check backend logs and try again.',
+      };
+
+      setGmailNotice({
+        type: 'error',
+        message: messages[params.get('gmail_error')] || 'Gmail connection failed.',
+      });
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+  }, []);
 
   useEffect(() => {
     if (accessToken) {
@@ -1139,8 +1201,9 @@ function App() {
   useEffect(() => {
     if (accessToken && isAdmin) {
       loadAdmin();
+      loadGmailStatus();
     }
-  }, [accessToken, isAdmin, loadAdmin, paymentFilter]);
+  }, [accessToken, isAdmin, loadAdmin, loadGmailStatus, paymentFilter]);
  
   // Load verified curriculum for the selected level, class and subject.
   useEffect(() => {
@@ -5540,6 +5603,61 @@ const renderLessonPrint = (lesson) => {
           <span>SECURE ADMIN</span>
         </div>
 
+        <section className="gmail-connection-card">
+          <div className="gmail-connection-heading">
+            <div>
+              <span className="gmail-connection-eyebrow">EMAIL DELIVERY</span>
+              <h3>Administrator Gmail connection</h3>
+              <p>
+                Connect the authorised Gmail account used to send activation,
+                verification and password-reset emails.
+              </p>
+            </div>
+            <span className={
+              gmailStatus?.connected
+                ? 'gmail-status-pill connected'
+                : 'gmail-status-pill disconnected'
+            }>
+              {gmailStatus === null
+                ? 'Checking status'
+                : gmailStatus.connected ? 'Connected' : 'Not connected'}
+            </span>
+          </div>
+
+          <div className="gmail-connection-details">
+            <span>Sender account</span>
+            <strong>
+              {gmailStatus === null
+                ? 'Checking Gmail connection...'
+                : gmailStatus.sender_email || 'No Gmail account connected'}
+            </strong>
+          </div>
+
+          {gmailNotice && (
+            <div className={`gmail-connection-message ${gmailNotice.type}`}
+                 role="status">
+              {gmailNotice.message}
+            </div>
+          )}
+
+          <div className="gmail-connection-actions">
+            <button type="button" className="btn btn-primary"
+                    onClick={connectGmail} disabled={gmailBusy}>
+              {gmailBusy ? 'Connecting...' :
+                gmailStatus?.connected ? 'Reconnect Gmail' : 'Connect Gmail'}
+            </button>
+            <button type="button" className="btn btn-outline"
+                    onClick={loadGmailStatus}>
+              Refresh status
+            </button>
+          </div>
+
+          <p className="gmail-connection-footnote">
+            Google will ask you to authorise email sending. Only the connected
+            administrator account can manage this setting.
+          </p>
+        </section>
+
         <div className="admin-stats-grid">
           <StatCard
             label="Registered users"
@@ -6254,4 +6372,4 @@ function PaymentList({ payments = [] }) {
    EXPORT APPLICATION
 ========================================================= */
 
-export default App;  
+export default App;

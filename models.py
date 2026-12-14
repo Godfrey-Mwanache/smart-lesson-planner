@@ -497,3 +497,33 @@ class Subscription(SQLModel, table=True):
             nullable=False
         )
     )
+
+
+# ============================================================
+# GMAIL API OAUTH CREDENTIALS
+# ============================================================
+
+class GmailOAuthCredential(SQLModel, table=True):
+    __tablename__ = "gmailoauthcredential"
+
+    id: Optional[int] = Field(default=1, primary_key=True)
+
+    sender_email: str = Field(index=True)
+
+    encrypted_refresh_token: str
+
+    created_at: datetime = Field(
+        default_factory=utc_now,
+        sa_column=Column(
+            DateTime(timezone=True),
+            nullable=False
+        )
+    )
+
+    updated_at: datetime = Field(
+        default_factory=utc_now,
+        sa_column=Column(
+            DateTime(timezone=True),
+            nullable=False
+        )
+    )
