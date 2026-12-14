@@ -360,9 +360,10 @@ def send_email(
                 return
 
             except Exception as exc:
-                logging.error(
-                    "Gmail API delivery failed (%s)",
+                logging.exception(
+                    "Gmail API delivery failed (%s): %s",
                     type(exc).__name__,
+                    str(exc),
                 )
                 raise RuntimeError(
                     "Unable to send email through the connected Gmail account. "
