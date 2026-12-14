@@ -928,6 +928,32 @@ function App() {
     }
   };
 
+  const handleResendActivation = async () => {
+    setAuthError('');
+    setAuthMessage('');
+
+    if (!authForm.email.trim()) {
+      setAuthError('Enter your email address first.');
+      return;
+    }
+
+    setAuthBusy(true);
+
+    try {
+      const result = await authRequest('/auth/resend-activation', {
+        email: authForm.email.trim().toLowerCase(),
+      });
+
+      setAuthMessage(
+        result.message || 'If an unverified account exists, an activation email will be sent.',
+      );
+    } catch (error) {
+      setAuthError(error.message);
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
   const handleForgotPassword = async (event) => {
     event?.preventDefault();
 
@@ -2781,6 +2807,15 @@ const renderLessonPrint = (lesson) => {
                     }}
                   >
                     Forgot password?
+                  </button>
+
+                  <button
+                    type="button"
+                    className="text-link"
+                    disabled={authBusy}
+                    onClick={handleResendActivation}
+                  >
+                    Resend activation email
                   </button>
                 </div>
 
