@@ -96,13 +96,31 @@ BACKEND_PUBLIC_URL = os.getenv(
     "BACKEND_PUBLIC_URL", "http" + "://" + "127.0.0.1:8000"
 ).strip().rstrip("/")
 
-GOOGLE_OAUTH_CLIENT_ID = os.getenv(
-    "GOOGLE_OAUTH_CLIENT_ID", ""
+# PAT-compatible Gmail API environment configuration.
+GOOGLE_OAUTH_CLIENT_ID = (
+    os.getenv("GOOGLE_CLIENT_ID", "").strip()
+    or os.getenv("GOOGLE_OAUTH_CLIENT_ID", "").strip()
+)
+
+GOOGLE_OAUTH_CLIENT_SECRET = (
+    os.getenv("GOOGLE_CLIENT_SECRET", "").strip()
+    or os.getenv("GOOGLE_OAUTH_CLIENT_SECRET", "").strip()
+)
+
+GOOGLE_REFRESH_TOKEN = os.getenv(
+    "GOOGLE_REFRESH_TOKEN", ""
 ).strip()
 
-GOOGLE_OAUTH_CLIENT_SECRET = os.getenv(
-    "GOOGLE_OAUTH_CLIENT_SECRET", ""
+GMAIL_SENDER_EMAIL = os.getenv(
+    "GMAIL_SENDER_EMAIL", ""
 ).strip()
+
+GMAIL_API_CONFIGURED = bool(
+    GOOGLE_OAUTH_CLIENT_ID
+    and GOOGLE_OAUTH_CLIENT_SECRET
+    and GOOGLE_REFRESH_TOKEN
+    and GMAIL_SENDER_EMAIL
+)
 
 GOOGLE_OAUTH_REDIRECT_URI = os.getenv(
     "GOOGLE_OAUTH_REDIRECT_URI",
@@ -315,125 +333,125 @@ def send_email(
     subject: str,
     body: str
 ):
-    # Gmail API is the preferred production delivery method.
-    # The refresh token remains encrypted in the database.
-    with Session(engine) as session:
-        gmail_credential = session.get(GmailOAuthCredential, 1)
+    """
+    Send transactional email through Gmail API using
+    the PAT-compatible Google OAuth environment variables.
+    """
 
-        if gmail_credential:
-            try:
-                refresh_token = decrypt_gmail_refresh_token(
-                    gmail_credential.encrypted_refresh_token
-                )
+    import urllib.request
+    import urllib.parse
+    import urllib.error
 
-                credentials = Credentials(
-                    token=None,
-                    refresh_token=refresh_token,
-                    token_uri="https" + "://" + "oauth2.googleapis.com/token",
-                    client_id=GOOGLE_OAUTH_CLIENT_ID,
-                    client_secret=GOOGLE_OAUTH_CLIENT_SECRET,
-                    scopes=GMAIL_SEND_SCOPE,
-                )
-
-                service = build(
-                    "gmail",
-                    "v1",
-                    credentials=credentials,
-                    cache_discovery=False,
-                )
-
-                message = EmailMessage()
-                message["Subject"] = subject
-                message["From"] = gmail_credential.sender_email
-                message["To"] = recipient
-                message.set_content(body)
-
-                raw_message = base64.urlsafe_b64encode(
-                    message.as_bytes()
-                ).decode("utf-8")
-
-                service.users().messages().send(
-                    userId="me",
-                    body={"raw": raw_message},
-                ).execute()
-
-                return
-
-            except Exception as exc:
-                logging.exception(
-                    "Gmail API delivery failed (%s): %s",
-                    type(exc).__name__,
-                    str(exc),
-                )
-                raise RuntimeError(
-                    "Unable to send email through the connected Gmail account. "
-                    "Check the Gmail connection in the administrator dashboard."
-                ) from exc
-
-    # Resend HTTPS fallback when Gmail has not been connected.
-    if RESEND_API_KEY:
-        if not RESEND_FROM_EMAIL:
-            raise RuntimeError(
-                "RESEND_FROM_EMAIL is missing from the environment."
-            )
-
-        try:
-            response = httpx.post(
-                "https" + "://" + "api.resend.com/emails",
-                headers={
-                    "Authorization": f"Bearer {RESEND_API_KEY}",
-                    "Content-Type": "application/json",
-                },
-                json={
-                    "from": RESEND_FROM_EMAIL,
-                    "to": [recipient],
-                    "subject": subject,
-                    "text": body,
-                },
-                timeout=20,
-            )
-            response.raise_for_status()
-            return
-
-        except httpx.HTTPError as exc:
-            raise RuntimeError(
-                "Unable to send email through Resend. "
-                "Check the Resend API key and sender configuration."
-            ) from exc
-
-    # SMTP fallback for local development.
-    if not SMTP_USERNAME or not SMTP_PASSWORD or not SENDER_EMAIL:
+    if not GMAIL_API_CONFIGURED:
         raise RuntimeError(
-            "Email configuration is incomplete. "
-            "Connect Gmail or configure local SMTP settings."
+            "Gmail API configuration is incomplete. "
+            "Check GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, "
+            "GOOGLE_REFRESH_TOKEN and GMAIL_SENDER_EMAIL."
         )
 
-    message = EmailMessage()
-    message["Subject"] = subject
-    message["From"] = SENDER_EMAIL
-    message["To"] = recipient
-    message.set_content(body)
+    # 1. Exchange refresh token for a Google access token.
+    token_url = "https://" + "oauth2.googleapis.com/token"
+
+    token_data = urllib.parse.urlencode({
+        "client_id": GOOGLE_OAUTH_CLIENT_ID,
+        "client_secret": GOOGLE_OAUTH_CLIENT_SECRET,
+        "refresh_token": GOOGLE_REFRESH_TOKEN,
+        "grant_type": "refresh_token",
+    }).encode("utf-8")
+
+    token_request = urllib.request.Request(
+        token_url,
+        data=token_data,
+        headers={
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        method="POST",
+    )
 
     try:
-        if SMTP_PORT == 465:
-            with smtplib.SMTP_SSL(
-                SMTP_HOST, SMTP_PORT, timeout=20
-            ) as server:
-                server.login(SMTP_USERNAME, SMTP_PASSWORD)
-                server.send_message(message)
-        else:
-            with smtplib.SMTP(
-                SMTP_HOST, SMTP_PORT, timeout=20
-            ) as server:
-                server.ehlo()
-                server.starttls()
-                server.ehlo()
-                server.login(SMTP_USERNAME, SMTP_PASSWORD)
-                server.send_message(message)
+        with urllib.request.urlopen(
+            token_request, timeout=25
+        ) as response:
+            token_result = json.loads(
+                response.read().decode("utf-8")
+            )
 
-    except Exception as exc:
+    except urllib.error.HTTPError as exc:
+        error_body = exc.read().decode(
+            "utf-8", errors="replace"
+        )
+        logging.error(
+            "Google OAuth token request failed. HTTP %s: %s",
+            exc.code,
+            error_body[:500],
+        )
         raise RuntimeError(
-            "Unable to send email. Check SMTP configuration."
+            "Google OAuth authentication failed."
+        ) from exc
+
+    access_token = token_result.get("access_token")
+
+    if not access_token:
+        raise RuntimeError(
+            "Google did not provide an access token."
+        )
+
+    # 2. Build the email message.
+    message = EmailMessage()
+    message["From"] = GMAIL_SENDER_EMAIL
+    message["To"] = recipient
+    message["Subject"] = subject
+    message.set_content(body)
+
+    encoded_message = base64.urlsafe_b64encode(
+        message.as_bytes()
+    ).decode("utf-8")
+
+    # 3. Send through Gmail API.
+    gmail_url = (
+        "https://" + "gmail.googleapis.com/gmail/v1/"
+        "users/me/messages/send"
+    )
+
+    gmail_payload = json.dumps({
+        "raw": encoded_message
+    }).encode("utf-8")
+
+    gmail_request = urllib.request.Request(
+        gmail_url,
+        data=gmail_payload,
+        headers={
+            "Authorization": f"Bearer {access_token}",
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+
+    try:
+        with urllib.request.urlopen(
+            gmail_request, timeout=30
+        ) as response:
+            result = json.loads(
+                response.read().decode("utf-8")
+            )
+
+        logging.info(
+            "Gmail API successfully sent an email. Message ID: %s",
+            result.get("id", "unavailable"),
+        )
+        return result
+
+    except urllib.error.HTTPError as exc:
+        error_body = exc.read().decode(
+            "utf-8", errors="replace"
+        )
+        logging.error(
+            "Gmail API delivery failed. HTTP %s: %s",
+            exc.code,
+            error_body[:500],
+        )
+        raise RuntimeError(
+            "Gmail API could not deliver the email."
         ) from exc
 
 
