@@ -1386,7 +1386,7 @@ def login_user(
     except Exception as exc:
         logging.exception("OTP email delivery failed")
         raise HTTPException(
-            status_code=500,
+            status_code=400,
             detail=f"Unable to send your sign-in code: {exc}",
         )
 
