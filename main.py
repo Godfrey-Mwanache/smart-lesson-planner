@@ -93,7 +93,7 @@ SENDER_EMAIL = os.getenv("SENDER_EMAIL", SMTP_USERNAME)
 RESEND_API_KEY = os.getenv("RESEND_API_KEY", "").strip()
 RESEND_FROM_EMAIL = os.getenv("RESEND_FROM_EMAIL", "").strip()
 BACKEND_PUBLIC_URL = os.getenv(
-    "BACKEND_PUBLIC_URL", "http" + "://" + "127.0.0.1:8000"
+    "BACKEND_PUBLIC_URL", "https" + "://" + "smart-teacher-g748.onrender.com"
 ).strip().rstrip("/")
 
 # PAT-compatible Gmail API environment configuration.
@@ -129,7 +129,7 @@ GOOGLE_OAUTH_REDIRECT_URI = os.getenv(
 
 FRONTEND_PUBLIC_URL = os.getenv(
     "FRONTEND_PUBLIC_URL",
-    "http" + "://" + "localhost:5173"
+    "https" + "://" + "smartteaching.onrender.com"
 ).strip().rstrip("/")
 
 GMAIL_SEND_SCOPE = [
@@ -237,7 +237,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "https" + "://" + "smartteaching.onrender.com",
-        "http" + "://" + "localhost:5173",
+        "https" + "://" + "smartteaching.onrender.com",
         "http" + "://" + "127.0.0.1:5173",
         "http" + "://" + "localhost:3000",
         "http" + "://" + "127.0.0.1:3000",
@@ -482,7 +482,7 @@ def create_activation_email(
     email_body = f"""
 Hello {user.full_name},
 
-Welcome to Smart Lesson Planner!
+Welcome to Smart Teaching Tools!
 
 Please activate your account by opening this link:
 
@@ -493,16 +493,16 @@ This activation link expires in 24 hours.
 After activation, sign in using your email and password.
 You will then receive a six-digit verification code.
 
-If you did not register for Smart Lesson Planner,
+If you did not register for Smart Teaching Tools,
 you can ignore this email.
 
-Smart Lesson Planner Team
+Smart Teaching Tools Team
 """
 
     try:
         send_email(
             user.email,
-            "Activate Your Smart Lesson Planner Account",
+            "Activate Your Smart Teaching Tools Account",
             email_body,
         )
     except Exception:
@@ -587,7 +587,7 @@ You have a maximum of 5 verification attempts.
 
 If you did not request this code, please ignore this email.
 
-Smart Lesson Planner Team
+Smart Teaching Tools Team
 """
 
     try:
@@ -1292,14 +1292,32 @@ def activate_account(
     session.add(activation)
     session.commit()
 
-    return {
-        "success": True,
-        "message": (
-            "Your email has been verified successfully. "
-            "You can now sign in using your email and password."
-        ),
-        "email": user.email,
-    }
+    from fastapi.responses import HTMLResponse
+    logo = f"{FRONTEND_PUBLIC_URL}/tcpt_emblem.png"
+    html_page = f'''<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Account Activated - Smart Teaching Tools</title>
+</head>
+<body style="margin:0;padding:24px;background:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;">
+  <div style="max-width:440px;width:100%;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:36px 28px;text-align:center;box-shadow:0 4px 20px rgba(15,23,42,0.06);">
+    <img src="{logo}" alt="Smart Teaching Tools" width="56" height="56" style="border-radius:12px;margin-bottom:16px;">
+    <div style="width:64px;height:64px;margin:0 auto 16px;background:#dcfce7;border-radius:50%;display:flex;align-items:center;justify-content:center;">
+      <span style="color:#16a34a;font-size:34px;font-weight:700;line-height:1;">&#10003;</span>
+    </div>
+    <h1 style="margin:0 0 10px;font-size:22px;color:#0f172a;">Account Activated Successfully!</h1>
+    <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#475569;">
+      Your Smart Teaching Tools account (<strong>{user.email}</strong>) is now active. You can sign in using your email and password to receive your 6-digit verification code.
+    </p>
+    <a href="{FRONTEND_PUBLIC_URL}" style="display:inline-block;background:#16a34a;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:12px 28px;border-radius:8px;">
+      Continue to Sign In
+    </a>
+  </div>
+</body>
+</html>'''
+    return HTMLResponse(content=html_page, status_code=200)
 
 
 # ============================================================
