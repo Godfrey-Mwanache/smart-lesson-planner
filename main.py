@@ -385,9 +385,7 @@ def send_email(
             exc.code,
             error_body[:500],
         )
-        raise RuntimeError(
-            "Google OAuth authentication failed."
-        ) from exc
+        raise RuntimeError(f"Google OAuth failed (HTTP {exc.code}): {error_body[:300]}") from exc
 
     access_token = token_result.get("access_token")
 
@@ -450,9 +448,7 @@ def send_email(
             exc.code,
             error_body[:500],
         )
-        raise RuntimeError(
-            "Gmail API could not deliver the email."
-        ) from exc
+        raise RuntimeError(f"Gmail API failed (HTTP {exc.code}): {error_body[:300]}") from exc
 
 
 # 5. EMAIL ACTIVATION
@@ -1387,10 +1383,11 @@ def login_user(
         create_otp_challenge(user, "signin", session)
     except HTTPException:
         raise
-    except Exception:
+    except Exception as exc:
+        logging.exception("OTP email delivery failed")
         raise HTTPException(
             status_code=500,
-            detail="Unable to send your sign-in code. Please try again.",
+            detail=f"Unable to send your sign-in code: {exc}",
         )
 
     return {
