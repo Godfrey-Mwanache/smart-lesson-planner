@@ -2563,3 +2563,8 @@ def admin_grant_credits(
 # ============================================================
 # END OF SMART LESSON PLANNER BACKEND
 # ============================================================
+
+
+@app.get("/health")
+def health_check():
+    return {"status": "ok"}
