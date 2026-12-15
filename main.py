@@ -400,6 +400,11 @@ def send_email(
     message["To"] = recipient
     message["Subject"] = subject
     message.set_content(body)
+    import html as _html, re as _re
+    eb = _re.sub(r"(?<!\d)(\d{6})(?!\d)", r"<div style=\"margin:18px 0;padding:14px 20px;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:8px;font-size:28px;font-weight:700;letter-spacing:6px;text-align:center;color:#0f172a;\">\1</div>", _html.escape(body)).replace("\n", "<br>")
+    lu = f"{FRONTEND_PUBLIC_URL.rstrip(chr(47))}/tcpt_emblem.png"
+    hb = f"<div style=\"padding:24px;background:#f8fafc;font-family:sans-serif;\"><div style=\"max-width:480px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:28px;\"><div style=\"text-align:center;margin-bottom:20px;\"><img src=\"{lu}\" alt=\"Smart Teaching Tools\" width=\"64\" height=\"64\" style=\"border-radius:12px;\"><h2 style=\"margin:10px 0 0;color:#0f172a;\">Smart Teaching Tools</h2></div><div style=\"font-size:15px;line-height:1.6;color:#334155;\">{eb}</div></div></div>"
+    message.add_alternative(hb, subtype="html")
 
     encoded_message = base64.urlsafe_b64encode(
         message.as_bytes()
