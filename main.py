@@ -396,7 +396,7 @@ def send_email(
 
     # 2. Build the email message.
     message = EmailMessage()
-    message["From"] = GMAIL_SENDER_EMAIL
+    message["From"] = f"Smart Teaching Tools <{GMAIL_SENDER_EMAIL}>"
     message["To"] = recipient
     message["Subject"] = subject
     message.set_content(body)
