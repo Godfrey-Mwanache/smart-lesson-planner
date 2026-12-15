@@ -223,12 +223,7 @@ app = FastAPI(
     description=(
         "Secure ICT-integrated Tanzanian CBC lesson "
         "and scheme of work generator."
-    )
-
-@app.get(\"/health\")
-def health_check():
-    return {\"status\": \"ok\"}
-,
+    ),
     version="2.0.0",
     lifespan=lifespan,
 )
@@ -2568,3 +2563,8 @@ def admin_grant_credits(
 # ============================================================
 # END OF SMART LESSON PLANNER BACKEND
 # ============================================================
+
+
+@app.get("/health")
+def health_check():
+    return {"status": "ok"}
