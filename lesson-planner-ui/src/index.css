@@ -4679,3 +4679,556 @@ tr:hover td {
     width: 100%;
   }
 }
+
+
+
+/* PREMIUM LIQUID GLASS AUTHENTICATION ENHANCEMENT */
+
+/* Refined institutional brand panel */
+.auth-brand-panel {
+  background:
+    radial-gradient(
+      ellipse at 18% 18%,
+      rgba(72, 210, 205, 0.19),
+      transparent 38%
+    ),
+    radial-gradient(
+      ellipse at 82% 78%,
+      rgba(215, 166, 64, 0.10),
+      transparent 34%
+    ),
+    linear-gradient(
+      145deg,
+      #0b2948 0%,
+      #123b66 55%,
+      #087f75 100%
+    );
+}
+
+/* Soft liquid-light atmosphere */
+.auth-form-panel {
+  background:
+    radial-gradient(
+      ellipse at 12% 18%,
+      rgba(8, 127, 117, 0.09),
+      transparent 38%
+    ),
+    radial-gradient(
+      ellipse at 88% 82%,
+      rgba(96, 165, 250, 0.11),
+      transparent 38%
+    ),
+    linear-gradient(145deg, #f7fbff 0%, #edf5f8 100%);
+}
+
+/* Premium translucent glass card */
+.auth-card {
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  border-radius: 22px;
+  box-shadow:
+    0 24px 65px rgba(18, 59, 102, 0.11),
+    0 8px 24px rgba(8, 127, 117, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  backdrop-filter: blur(22px) saturate(145%);
+  transition:
+    box-shadow 220ms ease,
+    border-color 220ms ease;
+}
+
+.auth-card:hover {
+  border-color: rgba(8, 127, 117, 0.19);
+  box-shadow:
+    0 28px 72px rgba(18, 59, 102, 0.13),
+    0 10px 28px rgba(8, 127, 117, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+}
+
+/* More refined authentication headings */
+.auth-card-heading h1,
+.auth-card-heading h2 {
+  letter-spacing: -0.65px;
+}
+
+.auth-card-heading p {
+  line-height: 1.75;
+}
+
+/* Smooth, refined input surfaces */
+.auth-form input,
+.auth-form select,
+.auth-form textarea {
+  border: 1px solid #dce6ed;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.88);
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    background 180ms ease;
+}
+
+.auth-form input:hover,
+.auth-form select:hover,
+.auth-form textarea:hover {
+  border-color: #b8d3d8;
+}
+
+.auth-form input:focus,
+.auth-form select:focus,
+.auth-form textarea:focus {
+  border-color: #15958a;
+  background: #ffffff;
+  box-shadow:
+    0 0 0 3px rgba(8, 127, 117, 0.10),
+    0 4px 12px rgba(18, 59, 102, 0.05);
+  outline: none;
+}
+
+.input-icon-wrap > svg {
+  transition: color 180ms ease;
+}
+
+.input-icon-wrap:focus-within > svg {
+  color: #087f75;
+}
+
+/* Glossy institutional sign-in button */
+.auth-submit {
+  min-height: 49px;
+  border-radius: 11px;
+  background:
+    linear-gradient(
+      110deg,
+      #123b66 0%,
+      #126b78 52%,
+      #087f75 100%
+    );
+  box-shadow:
+    0 8px 18px rgba(18, 59, 102, 0.19),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease,
+    filter 180ms ease;
+}
+
+.auth-submit:hover:not(:disabled) {
+  filter: brightness(1.07);
+  transform: translateY(-2px);
+  box-shadow:
+    0 12px 25px rgba(18, 59, 102, 0.23),
+    0 3px 12px rgba(8, 127, 117, 0.13),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.auth-submit:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+/* Refined TCPT emblem surface; image and rotation remain unchanged */
+.brand-emblem {
+  background: linear-gradient(
+    145deg,
+    rgba(15, 157, 143, 0.96),
+    rgba(8, 103, 105, 0.96)
+  );
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.30);
+}
+
+/* Keep the glass treatment comfortable on smaller screens */
+@media (max-width: 640px) {
+  .auth-card {
+    border-radius: 18px;
+    box-shadow:
+      0 18px 45px rgba(18, 59, 102, 0.10),
+      0 5px 16px rgba(8, 127, 117, 0.05);
+  }
+}
+
+/* Respect accessibility preferences */
+@media (prefers-reduced-motion: reduce) {
+  .auth-card,
+  .auth-form input,
+  .auth-form select,
+  .auth-form textarea,
+  .auth-submit,
+  .input-icon-wrap > svg {
+    transition: none;
+  }
+}
+
+
+
+/* LIGHT BLUE DIMENSIONAL LIQUID GLASS CARD */
+
+.auth-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
+  background:
+    radial-gradient(
+      ellipse at 12% 5%,
+      rgba(255, 255, 255, 0.98),
+      transparent 42%
+    ),
+    radial-gradient(
+      ellipse at 90% 100%,
+      rgba(151, 207, 255, 0.27),
+      transparent 48%
+    ),
+    linear-gradient(
+      135deg,
+      rgba(239, 248, 255, 0.97),
+      rgba(219, 237, 253, 0.91) 48%,
+      rgba(244, 250, 255, 0.97)
+    );
+
+  border: 1px solid rgba(255, 255, 255, 0.96);
+  border-radius: 25px;
+
+  box-shadow:
+    0 28px 65px rgba(45, 105, 155, 0.17),
+    0 9px 25px rgba(76, 151, 211, 0.12),
+    inset 0 2px 3px rgba(255, 255, 255, 0.98),
+    inset 0 -2px 8px rgba(117, 181, 232, 0.13);
+
+  -webkit-backdrop-filter: blur(30px) saturate(155%);
+  backdrop-filter: blur(30px) saturate(155%);
+}
+
+/* Flowing blue glass reflections */
+.auth-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+
+  background:
+    radial-gradient(
+      ellipse at 8% 0%,
+      rgba(255, 255, 255, 0.95),
+      transparent 34%
+    ),
+    radial-gradient(
+      ellipse at 100% 85%,
+      rgba(91, 181, 255, 0.20),
+      transparent 40%
+    ),
+    linear-gradient(
+      125deg,
+      rgba(255, 255, 255, 0.52) 0%,
+      rgba(255, 255, 255, 0.08) 35%,
+      transparent 58%,
+      rgba(255, 255, 255, 0.20) 100%
+    );
+}
+
+/* Polished inner glass rim */
+.auth-card::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  z-index: 0;
+  pointer-events: none;
+  border: 1px solid rgba(255, 255, 255, 0.76);
+  border-radius: 24px;
+  box-shadow:
+    inset 0 2px 5px rgba(255, 255, 255, 0.82),
+    inset 0 -2px 7px rgba(103, 170, 222, 0.10);
+}
+
+/* Keep every form element above the glass reflections */
+.auth-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+.auth-card-heading h1,
+.auth-card-heading h2 {
+  color: #173b5e;
+}
+
+@media (max-width: 640px) {
+  .auth-card {
+    border-radius: 21px;
+  }
+
+  .auth-card::after {
+    border-radius: 20px;
+  }
+}
+
+
+
+/* INDIVIDUAL LIGHT BLUE LIQUID GLASS INPUT FIELDS */
+
+.auth-form input:not([type="checkbox"]):not([type="radio"]),
+.auth-form select,
+.auth-form textarea {
+  color: #244563;
+  background:
+    linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.96) 0%,
+      rgba(235, 246, 255, 0.88) 52%,
+      rgba(218, 237, 253, 0.82) 100%
+    );
+
+  border: 1px solid rgba(255, 255, 255, 0.98);
+  border-radius: 14px;
+
+  box-shadow:
+    0 5px 14px rgba(65, 125, 177, 0.09),
+    inset 0 2px 3px rgba(255, 255, 255, 1),
+    inset 0 -2px 5px rgba(114, 174, 222, 0.13),
+    0 0 0 1px rgba(163, 204, 235, 0.42);
+
+  transition:
+    background 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.auth-form input:not([type="checkbox"]):not([type="radio"]):hover,
+.auth-form select:hover,
+.auth-form textarea:hover {
+  border-color: rgba(132, 190, 232, 0.85);
+  background:
+    linear-gradient(
+      145deg,
+      #ffffff,
+      #e8f4ff 100%
+    );
+
+  box-shadow:
+    0 7px 17px rgba(65, 125, 177, 0.12),
+    inset 0 2px 3px #ffffff,
+    inset 0 -2px 5px rgba(114, 174, 222, 0.15);
+}
+
+.auth-form input:not([type="checkbox"]):not([type="radio"]):focus,
+.auth-form select:focus,
+.auth-form textarea:focus {
+  border-color: #80b9e8;
+  background:
+    linear-gradient(
+      145deg,
+      #ffffff,
+      #e5f3ff 100%
+    );
+
+  box-shadow:
+    0 0 0 3px rgba(104, 174, 229, 0.15),
+    0 8px 20px rgba(65, 125, 177, 0.12),
+    inset 0 2px 3px #ffffff,
+    inset 0 -2px 5px rgba(114, 174, 222, 0.12);
+
+  outline: none;
+}
+
+.auth-form input::placeholder,
+.auth-form textarea::placeholder {
+  color: #8ba3bc;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-form input,
+  .auth-form select,
+  .auth-form textarea {
+    transition: none;
+  }
+}
+
+
+
+
+
+/* VISIBLE THREE-STAGE LIQUID GLASS REFLECTION */
+
+.auth-card::before {
+  animation: visibleGlassReflection 20s ease-in-out infinite;
+}
+
+@keyframes visibleGlassReflection {
+  0%, 20% {
+    background:
+      radial-gradient(ellipse at 8% 0%, rgba(255,255,255,.98), transparent 34%),
+      radial-gradient(ellipse at 100% 85%, rgba(55,150,235,.48), transparent 48%),
+      linear-gradient(125deg, rgba(255,255,255,.62), rgba(105,180,240,.22), rgba(255,255,255,.30));
+  }
+
+  25%, 45% {
+    background:
+      radial-gradient(ellipse at 8% 0%, rgba(255,255,255,1), transparent 34%),
+      radial-gradient(ellipse at 100% 85%, rgba(95,175,245,.24), transparent 48%),
+      linear-gradient(125deg, rgba(255,255,255,.76), rgba(205,232,255,.16), rgba(255,255,255,.38));
+  }
+
+  50%, 70% {
+    background:
+      radial-gradient(ellipse at 8% 0%, rgba(255,255,255,.96), transparent 34%),
+      radial-gradient(ellipse at 100% 85%, rgba(35,125,215,.55), transparent 48%),
+      linear-gradient(125deg, rgba(220,240,255,.58), rgba(85,160,225,.30), rgba(255,255,255,.25));
+  }
+
+  75%, 95% {
+    background:
+      radial-gradient(ellipse at 12% 8%, rgba(0,210,220,.65), transparent 38%),
+      radial-gradient(ellipse at 95% 85%, rgba(0,115,255,.78), transparent 48%),
+      radial-gradient(ellipse at 55% 50%, rgba(40,190,220,.38), transparent 55%),
+      linear-gradient(125deg, rgba(12,29,58,.72), rgba(15,73,125,.58), rgba(0,145,155,.48));
+  }
+
+  100% {
+    background:
+      radial-gradient(ellipse at 8% 0%, rgba(255,255,255,.98), transparent 34%),
+      radial-gradient(ellipse at 100% 85%, rgba(55,150,235,.48), transparent 48%),
+      linear-gradient(125deg, rgba(255,255,255,.62), rgba(105,180,240,.22), rgba(255,255,255,.30));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-card::before {
+    animation: none;
+  }
+}
+
+
+/* THREE-STAGE LIQUID GLASS COLOUR CYCLE */
+
+.auth-card {
+  background-color: #dceeff;
+  background-image:
+    radial-gradient(
+      ellipse at 12% 5%,
+      rgba(255, 255, 255, 0.75),
+      transparent 42%
+    ),
+    radial-gradient(
+      ellipse at 90% 100%,
+      rgba(151, 207, 255, 0.22),
+      transparent 48%
+    ),
+    linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.72),
+      rgba(205, 230, 250, 0.48)
+    );
+
+  animation: authCardColorCycle 20s ease-in-out infinite;
+}
+
+@keyframes authCardColorCycle {
+  0%, 100% {
+    background-color: #dceeff;
+  }
+
+  33.333% {
+    background-color: #f2f8ff;
+  }
+
+  66.666% {
+    background-color: #e4f1ff;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-card {
+    animation: none;
+    background-color: #e4f1ff;
+  }
+}
+
+
+/* FOUR-STAGE AUTHENTICATION GLASS TEXT CONTRAST */
+
+.auth-card .auth-card-heading h1,
+.auth-card .auth-card-heading h2,
+.auth-card .auth-card-heading p,
+.auth-card .auth-form > label,
+.auth-card .auth-switch,
+.auth-card .auth-security-note,
+.auth-card .auth-footer {
+  animation: authTextContrast 20s ease-in-out infinite;
+}
+
+.auth-card .text-link,
+.auth-card .back-auth-link {
+  animation: authLinkContrast 20s ease-in-out infinite;
+}
+
+.auth-card .auth-switch button,
+.auth-card .remember-option {
+  animation: authDarkStageFilter 20s ease-in-out infinite;
+}
+
+@keyframes authTextContrast {
+  0%, 20%, 25%, 45%, 50%, 70%, 100% {
+    color: #425369;
+    text-shadow: none;
+  }
+  75%, 95% {
+    color: #f2fbff;
+    text-shadow: 0 1px 5px rgba(5, 24, 48, .45);
+  }
+}
+
+@keyframes authLinkContrast {
+  0%, 20%, 25%, 45%, 50%, 70%, 100% {
+    color: #087f75;
+    text-shadow: none;
+  }
+  75%, 95% {
+    color: #baf7ff;
+    text-shadow: 0 1px 6px rgba(0, 20, 45, .65);
+  }
+}
+
+@keyframes authDarkStageFilter {
+  0%, 20%, 25%, 45%, 50%, 70%, 100% {
+    filter: none;
+  }
+  75%, 95% {
+    filter: brightness(1.65) saturate(.8)
+      drop-shadow(0 1px 3px rgba(0, 20, 45, .5));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-card .auth-card-heading h1,
+  .auth-card .auth-card-heading h2,
+  .auth-card .auth-card-heading p,
+  .auth-card .auth-form > label,
+  .auth-card .auth-switch,
+  .auth-card .auth-security-note,
+  .auth-card .auth-footer,
+  .auth-card .text-link,
+  .auth-card .back-auth-link,
+  .auth-card .auth-switch button,
+  .auth-card .remember-option {
+    animation: none;
+    filter: none;
+  }
+
+  .auth-card .auth-card-heading h1,
+  .auth-card .auth-card-heading h2 {
+    color: #173b5e;
+    text-shadow: none;
+  }
+
+  .auth-card .auth-card-heading p,
+  .auth-card .auth-form > label,
+  .auth-card .auth-switch,
+  .auth-card .auth-security-note,
+  .auth-card .auth-footer {
+    color: #425369;
+    text-shadow: none;
+  }
+}
