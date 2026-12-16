@@ -572,6 +572,8 @@ function App() {
   const [authBusy, setAuthBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [showResetPassword, setShowResetPassword] = useState(false);
+  const [showConfirmResetPassword, setShowConfirmResetPassword] = useState(false);
   const user = session?.user || null;
   const accessToken = session?.access_token || null;
 
@@ -3036,25 +3038,45 @@ const renderLessonPrint = (lesson) => {
                 </FormField>
 
                 <FormField label="New password" required>
-                  <input
-                    type="password"
-                    value={newPassword}
-                    onChange={(event) => setNewPassword(event.target.value)}
-                    minLength={8}
-                    required
-                  />
+                  <div className="password-input-wrapper">
+                    <input
+                      type={showResetPassword ? 'text' : 'password'}
+                      value={newPassword}
+                      onChange={(event) => setNewPassword(event.target.value)}
+                      minLength={8}
+                      required
+                    />
+                    <button
+                      type="button"
+                      className="password-toggle"
+                      onClick={() => setShowResetPassword((current) => !current)}
+                      aria-label={showResetPassword ? 'Hide new password' : 'Show new password'}
+                    >
+                      {showResetPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+                    </button>
+                  </div>
                 </FormField>
 
                 <FormField label="Confirm new password" required>
-                  <input
-                    type="password"
-                    value={confirmNewPassword}
-                    onChange={(event) =>
-                      setConfirmNewPassword(event.target.value)
-                    }
-                    minLength={8}
-                    required
-                  />
+                  <div className="password-input-wrapper">
+                    <input
+                      type={showConfirmResetPassword ? 'text' : 'password'}
+                      value={confirmNewPassword}
+                      onChange={(event) =>
+                        setConfirmNewPassword(event.target.value)
+                      }
+                      minLength={8}
+                      required
+                    />
+                    <button
+                      type="button"
+                      className="password-toggle"
+                      onClick={() => setShowConfirmResetPassword((current) => !current)}
+                      aria-label={showConfirmResetPassword ? 'Hide confirmation password' : 'Show confirmation password'}
+                    >
+                      {showConfirmResetPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+                    </button>
+                  </div>
                 </FormField>
 
                 <PrimaryButton
