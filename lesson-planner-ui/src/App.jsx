@@ -293,7 +293,7 @@ const CLASS_OPTIONS_BY_LEVEL = {
 const TERM_OPTIONS = [
   'Term I',
   'Term II',
-  'Term III',
+  'Term I & II',
 ];
 
 const PAYMENT_STATUS_OPTIONS = [
