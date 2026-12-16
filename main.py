@@ -491,7 +491,7 @@ Please activate your account by opening this link:
 This activation link expires in 24 hours.
 
 After activation, sign in using your email and password.
-You will then receive a six-digit verification code.
+You will then receive your Login OTP code.
 
 If you did not register for Smart Teaching Tools,
 you can ignore this email.
@@ -569,15 +569,21 @@ def create_otp_challenge(
     session.commit()
 
     subject = (
-        "Your Smart Lesson Planner Sign-in Code"
+        "Your Login OTP Code - Smart Teaching Tools"
         if purpose == "signin"
-        else "Your Smart Lesson Planner Password Reset Code"
+        else "Your Password Reset Token - Smart Teaching Tools"
+    )
+
+    email_heading = (
+        "Your Login OTP code is:"
+        if purpose == "signin"
+        else "Your Password Reset Token is:"
     )
 
     body = f"""
 Hello {user.full_name},
 
-Your Smart Lesson Planner verification code is:
+{email_heading}
 
 {code}
 
@@ -1309,7 +1315,7 @@ def activate_account(
     </div>
     <h1 style="margin:0 0 10px;font-size:22px;color:#0f172a;">Account Activated Successfully!</h1>
     <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#475569;">
-      Your Smart Teaching Tools account (<strong>{user.email}</strong>) is now active. You can sign in using your email and password to receive your 6-digit verification code.
+      Your Smart Teaching Tools account (<strong>{user.email}</strong>) is now active. You can sign in using your email and password to receive Your Login OTP code.
     </p>
     <a href="{FRONTEND_PUBLIC_URL}" style="display:inline-block;background:#16a34a;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:12px 28px;border-radius:8px;">
       Continue to Sign In
