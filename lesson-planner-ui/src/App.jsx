@@ -1009,7 +1009,7 @@ function App() {
     try {
       const result = await authRequest('/auth/reset-password', {
         email: resetEmail.trim().toLowerCase(),
-        token: resetToken.trim(),
+        code: resetToken.trim(),
         new_password: newPassword,
       });
 
