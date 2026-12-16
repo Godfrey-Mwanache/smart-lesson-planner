@@ -563,6 +563,7 @@ function App() {
   const [otpCode, setOtpCode] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
   const [resetEmail, setResetEmail] = useState('');
+  const [resetTokenRequested, setResetTokenRequested] = useState(false);
   const [resetToken, setResetToken] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
@@ -962,6 +963,7 @@ function App() {
       return;
     }
 
+    setResetTokenRequested(false);
     setAuthBusy(true);
 
     try {
@@ -969,6 +971,7 @@ function App() {
         email: resetEmail.trim().toLowerCase(),
       });
 
+      setResetTokenRequested(true);
       setAuthMessage(
         result.message ||
           'If an account exists for this email, password reset instructions have been sent.',
@@ -2859,6 +2862,7 @@ const renderLessonPrint = (lesson) => {
                     onClick={() => {
                       setAuthMode('forgot');
                       setResetEmail(authForm.email);
+                      setResetTokenRequested(false);
                       setAuthError('');
                       setAuthMessage('');
                     }}
@@ -2980,7 +2984,7 @@ const renderLessonPrint = (lesson) => {
                   icon={Send}
                   className="auth-submit"
                 >
-                  {authBusy ? 'Sending...' : 'Send recovery instructions'}
+                  {authBusy ? 'Sending...' : 'Send Password Reset Token'}
                 </PrimaryButton>
 
                 <button
@@ -2995,17 +2999,19 @@ const renderLessonPrint = (lesson) => {
                   <ArrowLeft size={15} /> Back to sign in
                 </button>
 
-                <button
-                  type="button"
-                  className="text-link reset-alternative"
-                  onClick={() => {
-                    setAuthMode('reset');
-                    setAuthError('');
-                    setAuthMessage('');
-                  }}
-                >
-                  Already have a reset token?
-                </button>
+                {resetTokenRequested && (
+                  <button
+                    type="button"
+                    className="text-link reset-alternative"
+                    onClick={() => {
+                      setAuthMode('reset');
+                      setAuthError('');
+                      setAuthMessage('');
+                    }}
+                  >
+                    I have received my token – Create a New Password
+                  </button>
+                )}
               </form>
             )}
 
@@ -3024,7 +3030,7 @@ const renderLessonPrint = (lesson) => {
                   <input
                     value={resetToken}
                     onChange={(event) => setResetToken(event.target.value)}
-                    placeholder="Paste your reset token"
+                    placeholder="Enter or paste the token from your email"
                     required
                   />
                 </FormField>
@@ -3057,7 +3063,7 @@ const renderLessonPrint = (lesson) => {
                   icon={KeyRound}
                   className="auth-submit"
                 >
-                  {authBusy ? 'Updating password...' : 'Reset password'}
+                  {authBusy ? 'Saving password...' : 'Save New Password'}
                 </PrimaryButton>
 
                 <button
