@@ -561,6 +561,8 @@ function App() {
   const [authStep, setAuthStep] = useState('credentials');
   const [authForm, setAuthForm] = useState(DEFAULT_AUTH_FORM);
   const [otpCode, setOtpCode] = useState('');
+  const otpAutoSubmitRef = useRef('');
+  const otpInFlightRef = useRef(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [resetEmail, setResetEmail] = useState('');
   const [resetTokenRequested, setResetTokenRequested] = useState(false);
@@ -882,20 +884,25 @@ function App() {
   const handleVerifyOtp = async (event) => {
     event?.preventDefault();
 
+    if (otpInFlightRef.current) return;
+
     setAuthError('');
     setAuthMessage('');
 
-    if (!otpCode.trim()) {
-      setAuthError('Enter the verification code sent to your email.');
+    const code = otpCode.trim();
+
+    if (!/^\d{6}$/.test(code)) {
+      setAuthError('Enter the six-digit verification code sent to your email.');
       return;
     }
 
+    otpInFlightRef.current = true;
     setAuthBusy(true);
 
     try {
       const result = await authRequest('/auth/verify-otp', {
         email: authForm.email.trim().toLowerCase(),
-        code: otpCode.trim(),
+        code,
         remember_me: rememberMe,
       });
 
@@ -904,13 +911,30 @@ function App() {
     } catch (error) {
       setAuthError(error.message);
     } finally {
+      otpInFlightRef.current = false;
       setAuthBusy(false);
     }
   };
 
+  useEffect(() => {
+    if (
+      authStep === 'otp' &&
+      /^\d{6}$/.test(otpCode) &&
+      !authBusy &&
+      !otpInFlightRef.current &&
+      otpAutoSubmitRef.current !== otpCode
+    ) {
+      otpAutoSubmitRef.current = otpCode;
+      handleVerifyOtp();
+    }
+  }, [authStep, otpCode, authBusy]);
+
   const handleResendOtp = async () => {
     setAuthError('');
     setAuthMessage('');
+    otpAutoSubmitRef.current = '';
+    otpInFlightRef.current = false;
+    setOtpCode('');
     setAuthBusy(true);
 
     try {
@@ -2918,14 +2942,17 @@ const renderLessonPrint = (lesson) => {
                   <input
                     className="otp-input"
                     value={otpCode}
-                    onChange={(event) =>
-                      setOtpCode(
-                        event.target.value.replace(/\D/g, '').slice(0, 8),
-                      )
-                    }
-                    placeholder="Enter OTP"
+                    onChange={(event) => {
+                      const code = event.target.value.replace(/\D/g, '').slice(0, 6);
+                      otpAutoSubmitRef.current = '';
+                      setOtpCode(code);
+                    }}
+                    placeholder="Enter 6-digit OTP"
+                    type="text"
                     inputMode="numeric"
                     autoComplete="one-time-code"
+                    maxLength={6}
+                    pattern="[0-9]{6}"
                     required
                   />
                 </FormField>
@@ -2956,6 +2983,8 @@ const renderLessonPrint = (lesson) => {
                   onClick={() => {
                     setAuthStep('credentials');
                     setOtpCode('');
+                    otpAutoSubmitRef.current = '';
+                    otpInFlightRef.current = false;
                     setAuthError('');
                     setAuthMessage('');
                   }}
@@ -3030,9 +3059,16 @@ const renderLessonPrint = (lesson) => {
 
                 <FormField label="Password reset token" required>
                   <input
+                    type="text"
                     value={resetToken}
-                    onChange={(event) => setResetToken(event.target.value)}
-                    placeholder="Enter or paste the token from your email"
+                    onChange={(event) =>
+                      setResetToken(event.target.value.replace(/\D/g, '').slice(0, 6))
+                    }
+                    placeholder="Enter 6-digit reset code"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    pattern="[0-9]{6}"
                     required
                   />
                 </FormField>
