@@ -5232,3 +5232,58 @@ tr:hover td {
     text-shadow: none;
   }
 }
+
+
+/* Three-colour bouncing loading indicator */
+.button-loading-content {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.three-dot-loader {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 18px;
+}
+
+.three-dot-loader span {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  animation: teaching-dot-bounce 0.65s ease-in-out infinite;
+}
+
+.three-dot-loader span:nth-child(1) {
+  background: #ff5252;
+  animation-delay: 0s;
+}
+
+.three-dot-loader span:nth-child(2) {
+  background: #ffd740;
+  animation-delay: 0.13s;
+}
+
+.three-dot-loader span:nth-child(3) {
+  background: #69e781;
+  animation-delay: 0.26s;
+}
+
+@keyframes teaching-dot-bounce {
+  0%, 60%, 100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(-7px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .three-dot-loader span {
+    animation: none;
+  }
+}

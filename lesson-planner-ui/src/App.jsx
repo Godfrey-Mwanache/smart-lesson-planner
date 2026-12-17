@@ -538,6 +538,7 @@ const FormField = ({
     type = 'button',
     disabled = false,
     icon: Icon,
+    loading = false,
     variant = 'primary',
     className = '',
   }) => (
@@ -547,8 +548,21 @@ const FormField = ({
       onClick={onClick}
       disabled={disabled}
     >
-      {Icon && <Icon size={17} />}
-      {children}
+      {loading ? (
+        <span className="button-loading-content">
+          <span className="three-dot-loader" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </span>
+          <span>{children}</span>
+        </span>
+      ) : (
+        <>
+          {Icon && <Icon size={17} />}
+          {children}
+        </>
+      )}
     </button>
   );
 function App() {
@@ -2901,6 +2915,7 @@ const renderLessonPrint = (lesson) => {
                 <PrimaryButton
                   type="submit"
                   disabled={authBusy}
+                  loading={authBusy}
                   icon={LockKeyhole}
                   className="auth-submit"
                 >
@@ -4293,6 +4308,7 @@ const renderLessonPrint = (lesson) => {
             <PrimaryButton
               type="submit"
               disabled={busy}
+              loading={busy}
               icon={generationSuccess === 'lesson' ? CheckCircle2 : Sparkles}
               variant={generationSuccess === 'lesson' ? 'success' : 'primary'}
             >
@@ -4611,6 +4627,7 @@ const renderLessonPrint = (lesson) => {
             <PrimaryButton
               type="submit"
               disabled={busy}
+              loading={busy}
               icon={generationSuccess === 'scheme' ? CheckCircle2 : Sparkles}
               variant={generationSuccess === 'scheme' ? 'success' : 'primary'}
             >
